@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMC Smart Parking - Colombo Municipal Council Geospatial Demo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- LeafletJS Map Integration -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cmc: {
+                            green: '#136B6B',
+                            greenDark: '#0B4444',
+                            greenLight: '#1C8585',
+                            gold: '#F4B41A',
+                            goldDark: '#D49B0E',
+                            goldLight: '#FCD15B',
+                            charcoal: '#111827',
+                            cardBg: '#1f2937'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .phone-frame {
+            position: relative;
+            width: 350px;
+            height: 700px;
+            background: #111;
+            border: 12px solid #2d2d2d;
+            border-radius: 36px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 22px;
+            background: #2d2d2d;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            z-index: 50;
+        }
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: #f8f9fa;
+            overflow-y: auto;
+            position: relative;
+            padding-top: 22px;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #111827; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #136B6B; border-radius: 3px; }
+        .toast { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .leaflet-bar a { background-color: #111827 !important; color: #F4B41A !important; border-bottom: 1px solid #374151 !important; }
+        .leaflet-bar a:hover { background-color: #136B6B !important; color: #fff !important; }
+    </style>
+</head>
+<body class="bg-[#0b0f12] text-white min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- TRILINGUAL GREEN & GOLD HEADER -->
+    <header class="bg-cmc-green text-white py-3 px-6 shadow-xl flex flex-col md:flex-row justify-between items-center border-b-4 border-cmc-gold z-40 shrink-0">
+        <div class="flex items-center space-x-4 mb-3 md:mb-0">
+            <!-- vector recreation of official Colombo Municipal Council Seal based on image_5a1c00.png -->
+            <div class="relative bg-cmc-greenDark p-1 rounded-full border border-cmc-gold shadow-md">
+                <svg class="h-14 w-14" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Outer Oval Rim -->
+                    <ellipse cx="50" cy="50" rx="35" ry="46" fill="#F4B41A" stroke="#0B4444" stroke-width="1.5" />
+                    <!-- Inner Teal background -->
+                    <ellipse cx="50" cy="50" rx="31" ry="41" fill="#136B6B" />
+                    
+                    <!-- Sky & Mountain Background inside oval -->
+                    <clipPath id="inner-ellipse">
+                        <ellipse cx="50" cy="50" rx="31" ry="41" />
+                    </clipPath>
+                    
+                    <g clip-path="url(#inner-ellipse)">
+                        <!-- Sky (Sky Blue) -->
+                        <rect x="15" y="10" width="70" height="45" fill="#89CFF0" />
+                        <!-- Pink Hills -->
+                        <path d="M19 45 C35 30, 45 42, 81 40 L81 60 L19 60 Z" fill="#F3C1C6" opacity="0.8"/>
+                        <!-- Mountains -->
+                        <path d="M 20 62 L 35 52 L 48 62 Z" fill="#424D42" />
+                        <path d="M 32 62 L 45 54 L 58 62 Z" fill="#3B443B" />
+                        <!-- Sea Wave on Right -->
+                        <path d="M 52 62 C 60 55, 68 40, 75 42 C 78 50, 70 58, 80 62 Z" fill="#CBD3E3" stroke="#1F2937" stroke-width="0.5" />
+                        <!-- River flowing at bottom -->
+                        <path d="M 22 78 C 45 74, 55 64, 80 65 L 80 72 C 55 70, 45 80, 22 83 Z" fill="#6EA4DC" />
+                    </g>
+
+                    <!-- Central Palm Tree -->
+                    <g>
+                        <!-- Trunk -->
+                        <path d="M 49.5 75 L 48.5 35 C 49 33, 51 33, 51.5 35 L 50.5 75 Z" fill="#5C4033" />
+                        <rect x="47" y="75" width="6" height="4" fill="#1E2937" rx="1" />
+                        <!-- Palm Leaves -->
+                        <path d="M 50 34 Q 45 35, 42 39" stroke="#111827" stroke-width="1" fill="none" />
+                        <path d="M 50 34 Q 42 30, 38 32" stroke="#111827" stroke-width="1" fill="none" />
+                        <path d="M 50 34 Q 46 25, 50 22" stroke="#111827" stroke-width="1" fill="none" />
+                        <path d="M 50 34 Q 58 30, 62 32" stroke="#111827" stroke-width="1" fill="none" />
+                        <path d="M 50 34 Q 55 35, 58 39" stroke="#111827" stroke-width="1" fill="none" />
+                        
+                        <!-- Leaf fills -->
+                        <path d="M 50 34 C 44 33, 40 37, 43 40 C 46 37, 48 35, 50 34 Z" fill="#0F4C3A" />
+                        <path d="M 50 34 C 41 28, 38 31, 40 34 C 44 33, 47 33, 50 34 Z" fill="#0F4C3A" />
+                        <path d="M 50 34 C 45 22, 50 20, 52 23 C 51 27, 51 31, 50 34 Z" fill="#0F4C3A" />
+                        <path d="M 50 34 C 59 28, 62 31, 60 34 C 56 33, 53 33, 50 34 Z" fill="#0F4C3A" />
+                        <path d="M 50 34 C 56 33, 60 37, 57 40 C 54 37, 52 35, 50 34 Z" fill="#0F4C3A" />
+                    </g>
+                    
+                    <!-- Decorative Golden Stars on Outer Ring (Diamond of 4 dots) -->
+                    <circle cx="25" cy="50" r="1" fill="#F4B41A" />
+                    <circle cx="23" cy="52" r="1" fill="#F4B41A" />
+                    <circle cx="27" cy="52" r="1" fill="#F4B41A" />
+                    <circle cx="25" cy="54" r="1" fill="#F4B41A" />
+
+                    <circle cx="75" cy="50" r="1" fill="#F4B41A" />
+                    <circle cx="73" cy="52" r="1" fill="#F4B41A" />
+                    <circle cx="77" cy="52" r="1" fill="#F4B41A" />
+                    <circle cx="75" cy="54" r="1" fill="#F4B41A" />
+
+                    <!-- Trilingual Ring Text Placement (represented cleanly for scaling) -->
+                    <path id="textPathTop" d="M 21 42 A 28 36 0 0 1 79 42" fill="none" />
+                    <text font-size="4.2" font-weight="900" fill="#0B4444" letter-spacing="0.3">
+                        <textPath href="#textPathTop" startOffset="50%" text-anchor="middle">MUNICIPAL COUNCIL OF</textPath>
+                    </text>
+
+                    <path id="textPathBottom" d="M 23 60 A 28 36 0 0 0 77 60" fill="none" />
+                    <text font-size="5" font-weight="900" fill="#0B4444" letter-spacing="0.8">
+                        <textPath href="#textPathBottom" startOffset="50%" text-anchor="middle">COLOMBO</textPath>
+                    </text>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xs tracking-widest font-semibold text-cmc-gold">කොළඹ මහා නගර සභාව | කොළඹ மாநகர சபை</h1>
+                <h2 class="text-xl font-black tracking-tight text-white flex items-center gap-2">COLOMBO MUNICIPAL COUNCIL</h2>
+                <div class="flex items-center space-x-2 text-xs text-emerald-200 mt-0.5">
+                    <span class="bg-cmc-greenDark px-2 py-0.5 rounded font-mono text-[10px] tracking-wide border border-cmc-gold/30">MUNICIPAL NETWORK</span>
+                    <span>•</span>
+                    <span class="font-medium tracking-wide text-white">MAYORAL GEOSPATIAL LIVE PORTAL</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <div class="bg-cmc-greenDark px-4 py-2 rounded-lg border border-cmc-gold/30 text-right hidden lg:block">
+                <div class="text-[10px] opacity-75 uppercase tracking-wider font-bold text-cmc-gold">Active Test Grid</div>
+                <div class="text-xs font-extrabold text-white">COLOMBO 03 (KOLLUPITIYA / BAMBALAPITIYA)</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT PORTAL -->
+    <main class="flex-1 flex flex-col p-4 gap-4 max-w-[1920px] mx-auto w-full overflow-hidden">
+        
+        <!-- PERSPECTIVE TABS SWITCH NAVIGATION & DEMO SIMULATION BAR -->
+        <div class="bg-gray-900 p-2.5 rounded-xl border border-gray-800 flex flex-wrap justify-between items-center gap-3 shadow-lg shrink-0 font-sans">
+            <div class="flex items-center space-x-2">
+                <span class="text-xs text-gray-400 font-bold px-2 uppercase tracking-widest border-r border-gray-800">Workspace View:</span>
+                
+                <button onclick="switchView('citizen')" id="btn-view-citizen" class="px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-cmc-green text-white border-b-2 border-cmc-gold">
+                    <i class="fa-solid fa-mobile-screen text-cmc-gold"></i>
+                    1. End User App (Citizen View)
+                </button>
+
+                <button onclick="switchView('attendant')" id="btn-view-attendant" class="px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700">
+                    <i class="fa-solid fa-clipboard-user"></i>
+                    2. Warden App (Attendant View)
+                </button>
+
+                <button onclick="switchView('dashboard')" id="btn-view-dashboard" class="px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700">
+                    <i class="fa-solid fa-chart-line"></i>
+                    3. Control Center (CMC Dashboard)
+                </button>
+
+                <button onclick="switchView('features')" id="btn-view-features" class="px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700">
+                    <i class="fa-solid fa-wand-magic-sparkles text-cmc-gold"></i>
+                    4. Platform Features Explainer
+                </button>
+            </div>
+            
+            <!-- Quick manual trigger simulation on navigation (Professional, compact replacement of side panel) -->
+            <div class="flex items-center gap-2">
+                <button onclick="dragGPSToKollupitiya()" class="bg-[#132a24] hover:bg-slate-850 border border-emerald-800 px-3.5 py-2 rounded-lg text-xs font-bold text-emerald-400 transition-all flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-location-arrow animate-bounce"></i> Teleport Galle Rd (Zone A1)
+                </button>
+                <button onclick="dragGPSToBamba()" class="bg-[#132a24] hover:bg-slate-850 border border-emerald-800 px-3.5 py-2 rounded-lg text-xs font-bold text-emerald-400 transition-all flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-location-crosshairs"></i> Teleport Duplication Rd (Zone A2)
+                </button>
+                <button onclick="triggerOverstayDemo()" class="bg-red-950/80 hover:bg-red-900/80 border border-red-500/40 px-3.5 py-2 rounded-lg text-xs font-bold text-red-400 transition-all flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-clock"></i> Simulate Overstay Alert
+                </button>
+                <button onclick="resetFullDemo()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-2 rounded-lg text-xs font-bold text-gray-300 transition-all">
+                    <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- WORKSPACE AREA -->
+        <div class="bg-gray-950 rounded-2xl p-4 flex-1 flex items-center justify-center border border-gray-800 shadow-2xl overflow-y-auto custom-scroll relative">
+            
+            <!-- 1. CITIZEN APP VIEW -->
+            <div id="view-citizen" class="flex flex-col lg:flex-row items-center justify-center gap-12 w-full py-4">
+                
+                <!-- PHONE CONTAINER -->
+                <div class="phone-frame shrink-0">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen flex flex-col justify-between">
+                        
+                        <!-- Inside Phone Header -->
+                        <div>
+                            <div class="bg-cmc-green text-white p-3 pt-3.5 border-b border-cmc-gold flex justify-between items-center font-bold font-sans">
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-car text-cmc-gold text-xs"></i>
+                                    <div class="text-left font-bold">
+                                        <h4 class="text-[10px] font-black tracking-wider text-white">CMC SMART PARK</h4>
+                                        <p class="text-[8px] text-cmc-gold font-bold uppercase tracking-wider">Driver View</p>
+                                    </div>
+                                </div>
+                                <span class="bg-emerald-600 text-white text-[8px] px-1.5 py-0.5 rounded font-mono font-bold flex items-center gap-0.5">
+                                    <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span> GPS OK
+                                </span>
+                            </div>
+
+                            <!-- Interactive Map Viewport -->
+                            <div class="relative bg-slate-900 h-[220px] overflow-hidden border-b border-gray-200">
+                                <div id="citizen-map" class="h-full w-full z-10"></div>
+                                <div id="citizen-zone-overlay-badge" class="absolute bottom-2 right-2 bg-cmc-green text-white px-2 py-1 rounded shadow text-[9px] font-black border border-cmc-gold z-[1000]">
+                                    Galle Road (Zone A1)
+                                </div>
+                                <div class="absolute top-2 left-2 bg-black/75 text-cmc-gold px-2.5 py-1 rounded text-[8px] font-bold z-[1000] shadow pointer-events-none flex items-center gap-1">
+                                    <i class="fa-solid fa-hand-pointer animate-pulse"></i> Tap green spot to park
+                                </div>
+                            </div>
+
+                            <!-- Form elements -->
+                            <div class="p-3.5 bg-white space-y-3 text-cmc-charcoal">
+                                <div>
+                                    <label class="text-[8px] uppercase tracking-widest font-black text-gray-400 block mb-0.5 font-bold">Selected Parking Slot</label>
+                                    <div id="selected-bay-input-display" class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-semibold text-cmc-green flex items-center justify-between">
+                                        <span class="text-gray-500 font-normal text-[11px]">Select a green space on the map</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-[8px] uppercase tracking-widest font-black text-gray-400 block mb-0.5 font-bold">Zone Detected</label>
+                                    <div id="citizen-zone-input" class="p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-cmc-green flex items-center justify-between">
+                                        <span>Zone A1 - Galle Road</span>
+                                        <span class="text-[10px] bg-cmc-gold text-cmc-greenDark px-2 py-0.5 rounded font-black">LKR 70 / hour</span>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-[8px] uppercase tracking-widest font-black text-gray-400 block mb-0.5 font-bold">Vehicle Registration</label>
+                                        <input type="text" id="citizen-plate-input" value="WP CBA-1234" class="w-full p-1.5 bg-white border border-gray-300 rounded-lg text-xs font-extrabold uppercase text-cmc-green focus:outline-none focus:border-cmc-green text-center">
+                                    </div>
+                                    <div>
+                                        <label class="text-[8px] uppercase tracking-widest font-black text-gray-400 block mb-0.5 font-bold">Payment Method</label>
+                                        <select id="pay-method-select" class="w-full p-1.5 bg-white border border-gray-300 rounded-lg text-xs text-cmc-green font-bold focus:outline-none focus:border-cmc-green">
+                                            <option value="lankaqr">LankaQR</option>
+                                            <option value="ezcash">eZ Cash / mCash</option>
+                                            <option value="merchant">Retail Cash Agent</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-[8px] uppercase tracking-widest font-black text-gray-400 block mb-0.5 flex justify-between font-bold">
+                                        <span>Select Duration</span>
+                                        <span class="font-extrabold text-cmc-green text-xs" id="citizen-duration-label">2 Hours</span>
+                                    </label>
+                                    <input type="range" id="citizen-duration-slider" min="1" max="5" value="2" oninput="updateCitizenDuration(this.value)" class="w-full accent-cmc-green cursor-pointer">
+                                    <div class="flex justify-between text-[7px] font-bold text-gray-400 mt-0.5">
+                                        <span>1 Hr</span><span>2 Hr</span><span>3 Hr</span><span>4 Hr</span><span>5 Hr</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pay actions footer -->
+                        <div class="p-3 bg-white border-t border-gray-100">
+                            <div class="bg-gray-50 p-2 rounded-lg mb-2 flex justify-between items-center text-xs text-cmc-charcoal">
+                                <span class="text-gray-500 font-medium">Billed Amount (LKR 70/hr scale)</span>
+                                <span class="font-black text-cmc-green" id="citizen-charge-total">LKR 140.00</span>
+                            </div>
+                            <button onclick="simulateCitizenBooking()" id="btn-book-now" class="w-full bg-cmc-green hover:bg-cmc-greenLight text-cmc-gold font-bold py-2.5 rounded-lg text-xs transition-all shadow-md tracking-wider uppercase opacity-50 cursor-not-allowed" disabled>
+                                <i class="fa-solid fa-credit-card mr-1.5"></i> COMPLETE BOOKING & PARK
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explanation Panel -->
+                <div class="flex-1 space-y-5 max-w-[500px]">
+                    <h4 class="text-cmc-gold font-black text-lg uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info"></i>
+                        Citizen App Workflow
+                    </h4>
+                    
+                    <div class="bg-gray-900 p-5 rounded-2xl border border-gray-800 space-y-4 text-xs text-gray-300 leading-relaxed">
+                        <div class="flex gap-3">
+                            <span class="bg-cmc-green text-cmc-gold font-black text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0">1</span>
+                            <div>
+                                <strong class="text-white block font-bold mb-0.5">Explore Spot Vacancy</strong>
+                                <span>Look at the live interactive map. Green spaces represent vacant slots. Red represents occupied or overstaying vehicles.</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <span class="bg-cmc-green text-cmc-gold font-black text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0">2</span>
+                            <div>
+                                <strong class="text-white block font-bold mb-0.5">Tap to Select Spot</strong>
+                                <span>Simply tap a green slot directly on the map interface. The system locks the spot coordinates and fills out the parking lease details automatically.</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <span class="bg-cmc-green text-cmc-gold font-black text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0">3</span>
+                            <div>
+                                <strong class="text-white block font-bold mb-0.5">Audit-Proof Checkout</strong>
+                                <span>Choose digital options (LankaQR, eZ Cash) or select "Retail Cash Agent" if paying cash over the counter. Completing the booking registers the lease instantly on the municipal database.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl text-xs text-gray-300">
+                        <span class="text-cmc-gold font-bold block mb-1 uppercase tracking-wide"><i class="fa-solid fa-hand-pointer mr-1 animate-pulse"></i> Interactive Demo:</span>
+                        Tap on <strong class="text-emerald-400">Bay 11</strong> or <strong class="text-emerald-400">Bay 15</strong> (Green markers) on the phone map to unlock booking forms. Drag the blue vehicle icon around to simulate GPS bounds detection.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. WARDEN PORTAL VIEW (ATTENDANT APP) -->
+            <div id="view-attendant" class="hidden flex flex-col lg:flex-row items-center justify-center gap-12 w-full py-4">
+                
+                <!-- PHONE CONTAINER WITH INDEPENDENT SUB-PAGES -->
+                <div class="phone-frame shrink-0">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen flex flex-col justify-between">
+                        
+                        <!-- Header Showing Actual Warden Name 'H. Perera' -->
+                        <div>
+                            <div class="bg-cmc-green text-white p-2.5 pt-3 border-b border-cmc-gold flex justify-between items-center font-sans">
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-8 h-8 rounded-full bg-cmc-greenDark flex items-center justify-center border border-cmc-gold text-white font-black text-xs font-mono">HP</div>
+                                    <div class="text-left">
+                                        <h4 class="text-[11px] font-black tracking-wider text-white leading-none">H. Perera</h4>
+                                        <p class="text-[8px] text-cmc-gold font-mono font-bold uppercase mt-0.5 leading-none">Senior Warden</p>
+                                    </div>
+                                </div>
+                                <span class="bg-cmc-greenDark text-white text-[8px] font-mono px-1.5 py-0.5 rounded border border-white/10">W-4092</span>
+                            </div>
+
+                            <!-- Warden Shift Status Board (Dynamic Citations Count) -->
+                            <div class="bg-gray-100 p-3 border-b border-gray-200 text-cmc-charcoal">
+                                <p class="text-[8px] text-gray-500 uppercase tracking-widest font-black font-sans">Shift Performance Dashboard</p>
+                                <div class="flex justify-between items-center mt-1">
+                                    <div>
+                                        <div class="text-[9px] text-gray-400 font-bold uppercase leading-none">Duty Status</div>
+                                        <div class="text-xs font-black text-emerald-700 flex items-center gap-1 mt-0.5">
+                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-ping"></span> Active on Beat B
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-[9px] text-gray-400 font-bold uppercase leading-none">Logged Citations</div>
+                                        <div class="text-xs font-black text-gray-700" id="attendant-screen-citations-count">14 Reports</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SUB-VIEW A: PATROL BEAT (ALERTS & ACTIVE GRID) -->
+                            <div id="warden-sub-beat" class="space-y-2">
+                                <!-- Dynamic overstay alerts inserted here -->
+                                <div class="p-3" id="attendant-alerts-section"></div>
+
+                                <!-- List of street spots -->
+                                <div class="p-3 bg-white text-cmc-charcoal">
+                                    <h5 class="text-[9px] text-gray-400 font-extrabold uppercase tracking-wider mb-2 flex justify-between">
+                                        <span>Galle Road Beat B Slots</span>
+                                        <span class="text-[8px] text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded font-mono font-bold">GPS Verified</span>
+                                    </h5>
+                                    <div class="space-y-2.5" id="attendant-bays-list">
+                                        <!-- Dynamic list rows -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SUB-VIEW B: MY CITATIONS LOG -->
+                            <div id="warden-sub-citations" class="hidden p-3 space-y-3">
+                                <h5 class="text-[9px] text-gray-400 font-extrabold uppercase tracking-wider flex justify-between border-b pb-1">
+                                    <span>My Citations Shift Log</span>
+                                    <span class="text-[8px] text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded font-mono font-bold">Audit Secure</span>
+                                </h5>
+                                <div class="space-y-2 custom-scroll max-h-[310px] overflow-y-auto" id="warden-citations-list-container">
+                                    <!-- Dynamic rows loaded from state -->
+                                </div>
+                            </div>
+
+                            <!-- SUB-VIEW C: MONTHLY KPIS & ACHIEVEMENTS -->
+                            <div id="warden-sub-kpis" class="hidden p-3 space-y-3.5">
+                                <!-- KPI Card -->
+                                <div class="bg-gradient-to-br from-cmc-green to-cmc-greenDark text-white p-3 rounded-xl border border-cmc-gold/30 shadow-md space-y-2">
+                                    <h5 class="text-[9px] text-cmc-gold font-extrabold uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-1 font-bold">
+                                        <span>Monthly KPI Standings</span>
+                                        <span class="bg-white/10 text-white text-[8px] px-1.5 py-0.5 rounded font-mono">May 2026</span>
+                                    </h5>
+                                    <div class="grid grid-cols-2 gap-2 text-center py-1">
+                                        <div class="bg-black/25 p-1.5 rounded-lg border border-white/5">
+                                            <div class="text-[8px] text-emerald-200 uppercase font-bold">GPS Match Acc.</div>
+                                            <div class="text-sm font-black text-white font-mono mt-0.5" id="warden-personal-gps">98.4%</div>
+                                            <div class="text-[7px] text-emerald-400 mt-0.5 font-bold">Excellent</div>
+                                        </div>
+                                        <div class="bg-black/25 p-1.5 rounded-lg border border-white/5">
+                                            <div class="text-[8px] text-emerald-200 uppercase font-bold">Avg Response</div>
+                                            <div class="text-sm font-black text-white font-mono mt-0.5">11 mins</div>
+                                            <div class="text-[7px] text-emerald-400 mt-0.5 font-bold">Top 5% Speed</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center text-[9px] pt-1.5 border-t border-white/5">
+                                        <span class="text-gray-300 font-medium">Shift Efficiency Rank:</span>
+                                        <strong class="text-cmc-gold">#2 in Colombo 03</strong>
+                                    </div>
+                                </div>
+
+                                <!-- Achievements & Badges Card -->
+                                <div class="bg-white border border-gray-200 p-3 rounded-xl shadow-sm text-cmc-charcoal space-y-2.5">
+                                    <h5 class="text-[9px] text-gray-400 font-extrabold uppercase tracking-widest border-b border-gray-100 pb-1 font-bold">
+                                        Achievements & Badges
+                                    </h5>
+                                    
+                                    <div class="space-y-2 max-h-[190px] overflow-y-auto custom-scroll pr-1">
+                                        <div class="flex items-center gap-2.5 p-1.5 bg-emerald-50/40 rounded-lg border border-emerald-100/50">
+                                            <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shadow-sm shrink-0">
+                                                <i class="fa-solid fa-shield-halved text-xs"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="text-[10px] text-gray-800 block leading-tight font-bold">Shield of Honesty</strong>
+                                                <span class="text-[8px] text-gray-500 block leading-normal mt-0.5">100% digital transactions logged with zero cash anomalies.</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-2.5 p-1.5 bg-amber-50/40 rounded-lg border border-amber-100/50">
+                                            <div class="w-7 h-7 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-600 shadow-sm shrink-0">
+                                                <i class="fa-solid fa-bolt text-xs"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="text-[10px] text-gray-800 block leading-tight font-bold">Speedy Responder</strong>
+                                                <span class="text-[8px] text-gray-500 block leading-normal mt-0.5">Resolved 10+ consecutive overstay validations in under 15 mins.</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-2.5 p-1.5 bg-blue-50/40 rounded-lg border border-blue-100/50">
+                                            <div class="w-7 h-7 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center text-blue-600 shadow-sm shrink-0">
+                                                <i class="fa-solid fa-location-crosshairs text-xs"></i>
+                                            </div>
+                                            <div>
+                                                <strong class="text-[10px] text-gray-800 block leading-tight font-bold">GPS Guru</strong>
+                                                <span class="text-[8px] text-gray-500 block leading-normal mt-0.5">Maintained coordinates accuracy rating above 95% all week.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Footer Navigation -->
+                        <div class="bg-gray-50 border-t border-gray-200 p-2.5 text-center text-xs text-gray-400">
+                            <div class="flex justify-around">
+                                <button onclick="switchWardenSubView('beat')" id="btn-warden-beat" class="flex flex-col items-center gap-1 text-cmc-green font-bold">
+                                    <i class="fa-solid fa-street-view text-sm"></i>
+                                    <span class="text-[8px] uppercase font-black">Patrol Beat</span>
+                                </button>
+                                <button onclick="switchWardenSubView('citations')" id="btn-warden-citations" class="flex flex-col items-center gap-1 text-gray-400">
+                                    <i class="fa-solid fa-clipboard-list text-sm"></i>
+                                    <span class="text-[8px] uppercase font-black">My Citations</span>
+                                </button>
+                                <button onclick="switchWardenSubView('kpis')" id="btn-warden-kpis" class="flex flex-col items-center gap-1 text-gray-400">
+                                    <i class="fa-solid fa-star text-sm"></i>
+                                    <span class="text-[8px] uppercase font-black">Performance</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Warden app instructions and layout explainer -->
+                <div class="flex-1 space-y-5 max-w-[500px]">
+                    <h4 class="text-cmc-gold font-black text-lg uppercase tracking-wider flex items-center gap-2 font-bold">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        Warden App Workflow
+                    </h4>
+                    
+                    <div class="bg-gray-900 p-5 rounded-2xl border border-gray-800 space-y-4 text-xs text-gray-300 leading-relaxed">
+                        <p>
+                            To prevent on-the-ground pocketing corruption, **street wardens never collect physical money**. Instead, they act as digital auditors:
+                        </p>
+                        
+                        <div class="flex items-start gap-3 border-t border-gray-800 pt-3">
+                            <i class="fa-solid fa-bell text-emerald-400 text-sm mt-0.5"></i>
+                            <div>
+                                <strong class="text-white block mb-0.5 font-bold">5-Minute Grace Warning</strong>
+                                <span>The enforcer app sounds an alarm when a booked vehicle is down to its last 5 minutes, directing the warden to stand by and monitor departures.</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <i class="fa-solid fa-camera text-emerald-400 text-sm mt-0.5"></i>
+                            <div>
+                                <strong class="text-white block mb-0.5 font-bold">Geotagged Photo Proof</strong>
+                                <span>If a vehicle overstays, the warden launches the claim camera. The app locks the warden's current satellite coordinates against the geofenced spot coordinates to verify presence.</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <i class="fa-solid fa-circle-check text-emerald-400 text-sm mt-0.5"></i>
+                            <div>
+                                <strong class="text-white block mb-0.5 font-bold">Audit-Proof Ledger Submission</strong>
+                                <span>The overstay citation is processed cleanly and billed back to the driver's profile, registering instantly in the CMC central database.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-xs text-gray-300">
+                        <i class="fa-solid fa-lightbulb text-cmc-gold mr-1"></i>
+                        <strong>How to run the Warden Demo:</strong> Click **"Simulate Overstay Alert"** on the upper navigation bar. This triggers a critical overstay alert card on the Warden screen. Click **"Initiate Overstay Claim"** to start the geotagged photo capture simulation!
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 3. CMC CENTRAL CONTROL CENTER VIEW (DASHBOARD) -->
+            <div id="view-dashboard" class="hidden w-full space-y-5 py-2">
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Secured Municipal Revenue</p>
+                            <h3 id="stat-cmc-revenue" class="text-xl font-black text-white mt-0.5">LKR 48,250.00</h3>
+                            <p class="text-[9px] text-emerald-400 font-bold"><i class="fa-solid fa-shield-halved"></i> 100% Cashless Audited</p>
+                        </div>
+                        <div class="p-2.5 bg-cmc-green/40 rounded-lg text-cmc-gold"><i class="fa-solid fa-vault text-xl"></i></div>
+                    </div>
+
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Citations Verified Today</p>
+                            <h3 id="stat-citations-logged" class="text-xl font-black text-white mt-0.5">46 Reports</h3>
+                            <p class="text-[9px] text-cmc-gold font-bold"><i class="fa-solid fa-camera"></i> GPS & Geotag Proofed</p>
+                        </div>
+                        <div class="p-2.5 bg-cmc-gold/10 rounded-lg text-cmc-gold"><i class="fa-solid fa-file-invoice text-xl"></i></div>
+                    </div>
+
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Bribes Prevented (Estimation)</p>
+                            <h3 id="stat-bribes-blocked" class="text-xl font-black text-green-400 mt-0.5">LKR 8,400.00</h3>
+                            <p class="text-[9px] text-gray-400 font-bold"><i class="fa-solid fa-handshake-slash"></i> Blocked Pocket Cash</p>
+                        </div>
+                        <div class="p-2.5 bg-emerald-950/40 rounded-lg text-emerald-400"><i class="fa-solid fa-ban text-xl"></i></div>
+                    </div>
+
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Public Issue Tickets</p>
+                            <h3 id="stat-active-complaints" class="text-xl font-black text-amber-500 mt-0.5">3 Active</h3>
+                            <p class="text-[9px] text-gray-400 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> Citizen Complaints</p>
+                        </div>
+                        <div class="p-2.5 bg-amber-900/20 rounded-lg text-amber-500"><i class="fa-solid fa-headset text-xl"></i></div>
+                    </div>
+                </div>
+
+                <!-- CMC CONTROL DASHBOARD SUB-PERSPECTIVES SWITCHER -->
+                <div class="bg-gray-900/60 p-1.5 rounded-xl border border-gray-800 flex items-center gap-1.5">
+                    <span class="text-xs text-gray-400 font-bold px-3 uppercase tracking-wider">View Desk:</span>
+                    <button onclick="switchDashboardSubDesk('map')" id="btn-sub-map" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cmc-green text-white">
+                        <i class="fa-solid fa-map mr-1.5 text-cmc-gold"></i> Live Grid & Spatial Map
+                    </button>
+                    <button onclick="switchDashboardSubDesk('wardens')" id="btn-sub-wardens" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700">
+                        <i class="fa-solid fa-user-shield mr-1.5 text-cmc-gold"></i> Warden KPI Summary
+                    </button>
+                    <button onclick="switchDashboardSubDesk('complaints')" id="btn-sub-complaints" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700 relative">
+                        <i class="fa-solid fa-headset mr-1.5 text-cmc-gold"></i> Complaints & Issue Desk
+                        <span id="complaints-badge-count" class="absolute -top-1 -right-1 bg-amber-500 text-black text-[9px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-gray-950">3</span>
+                    </button>
+                    <button onclick="switchDashboardSubDesk('ledger')" id="btn-sub-ledger" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700">
+                        <i class="fa-solid fa-receipt mr-1.5 text-cmc-gold"></i> Transaction Ledger
+                    </button>
+                </div>
+
+                <!-- SUB-DESK 1: GEOSPATIAL MAP & LIVE BAYS -->
+                <div id="desk-section-map" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 lg:col-span-8 flex flex-col gap-2 relative">
+                        <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                            <h5 class="text-xs font-black uppercase tracking-widest text-white flex items-center gap-1.5 font-bold">
+                                <i class="fa-solid fa-earth-asia text-cmc-gold"></i>
+                                CMC Live Spatial Grid (Colombo 03 Pilot)
+                            </h5>
+                            <span class="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800/40 px-2.5 py-0.5 rounded font-mono font-bold uppercase">Municipal Map Interface</span>
+                        </div>
+                        <div id="mayor-map" class="h-[320px] w-full rounded-lg border border-gray-950 shadow-inner overflow-hidden relative z-10"></div>
+                    </div>
+
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 lg:col-span-4 flex flex-col justify-between">
+                        <div>
+                            <h5 class="text-xs font-black uppercase tracking-widest text-white pb-2 border-b border-gray-800 mb-3 flex items-center gap-2 font-bold">
+                                <i class="fa-solid fa-road text-cmc-gold"></i> Live Pilot Bays
+                            </h5>
+                            <div class="space-y-2" id="dashboard-bays-list-aside"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-DESK 2: WARDEN PERFORMANCE & KPI SUMMARIES -->
+                <div id="desk-section-wardens" class="hidden space-y-4">
+                    <!-- KPI Cards Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4" id="mayor-wardens-kpi-cards-grid">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+
+                    <!-- Warden Detailed Table Roster -->
+                    <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
+                        <div class="overflow-x-auto custom-scroll">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="text-gray-400 border-b border-gray-800">
+                                        <th class="py-2 font-bold uppercase tracking-wider">Warden ID</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Officer Name</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Assigned Sector</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Duty Status</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">GPS Match Accuracy</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Citations Lodged</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Avg Response</th>
+                                        <th class="py-2 font-bold uppercase tracking-wider">Audited Rating</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="warden-kpis-rows" class="divide-y divide-gray-800 text-gray-300 font-medium">
+                                    <!-- Warden KPIs updated live -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-DESK 3: COMPLAINTS & ISSUE TICKETS (NEW REQUESTED OPTION) -->
+                <div id="desk-section-complaints" class="hidden bg-gray-900 p-4 rounded-xl border border-gray-800 space-y-4">
+                    <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                        <h5 class="text-xs font-black uppercase tracking-widest text-white flex items-center gap-1.5 font-bold">
+                            <i class="fa-solid fa-headset text-cmc-gold"></i> Public Complaints & Active Issue Tickets
+                        </h5>
+                        <button onclick="addNewComplaintSimulated()" class="bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-[10px] px-2.5 py-1 rounded transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Simulate New Public Complaint
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="text-gray-400 border-b border-gray-800">
+                                    <th class="py-2 font-bold uppercase tracking-wider">Ticket ID</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Vehicle Plate</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Assigned Warden</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Complaint Type</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Issue Details</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Log Time</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider">Ticket Status</th>
+                                    <th class="py-2 font-bold uppercase tracking-wider text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="complaints-table-rows" class="divide-y divide-gray-800 text-gray-300 font-medium">
+                                <!-- Populated dynamically by script -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-DESK 4: SECURE AUDIT TRANSACTION LEDGER -->
+                <div id="desk-section-ledger" class="hidden bg-gray-900 p-4 rounded-xl border border-gray-800">
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="text-gray-400 border-b border-gray-800">
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Transaction ID</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Vehicle Plate</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Gateway Method</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Geofenced Zone</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Fee Paid</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">CMC Share (100% Cashless)</th>
+                                    <th class="py-1.5 font-bold uppercase tracking-wider">Audit Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-ledger-rows" class="divide-y divide-gray-800 text-gray-300">
+                                <!-- Dynamic rows loaded from state -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. PLATFORM FEATURES EXPLAINER View -->
+            <div id="view-features" class="hidden w-full max-w-[900px] space-y-6 py-4">
+                <div class="text-center">
+                    <h3 class="text-xl font-black text-cmc-gold tracking-wide uppercase">Why Legacy Terminals Failed in Colombo</h3>
+                    <p class="text-xs text-gray-400 mt-1 max-w-[600px] mx-auto">Physical parking terminals suffered immense operational downtime, corruption vulnerabilities, and hardware fatigue.</p>
+                </div>
+
+                <!-- Comparison Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-gray-900 border border-red-500/20 p-5 rounded-2xl space-y-3">
+                        <h4 class="text-sm font-bold text-red-400 uppercase flex items-center gap-1.5 border-b border-gray-800 pb-2 font-bold">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            Legacy Physical Terminals (CALE / Tenaga Model)
+                        </h4>
+                        <div class="space-y-3 text-xs text-gray-400">
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-xmark text-red-500 mt-0.5 shrink-0 animate-pulse"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">Severe Marine Air Erosion</strong>
+                                    <span>Colombo's heavy saline, salt-humid ocean breeze corroded card swipe readers, physical thermal printer units, and touch displays within 18 months, causing LKR Millions in repair bills.</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-xmark text-red-500 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">On-the-Ground Bribery Loops</strong>
+                                    <span>Because physical receipts required walking 100 meters, drivers preferred giving a flat LKR 100 cash banknote under-the-table to street wardens who pocketed 100% of it.</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-xmark text-red-500 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">Vandalism & Power Deficits</strong>
+                                    <span>Heavy tropical monsoons blocked solar array units, and physical screen consoles were regularly damaged by passing heavy vehicles.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-900 border border-cmc-gold/20 p-5 rounded-2xl space-y-3">
+                        <h4 class="text-sm font-bold text-cmc-gold uppercase flex items-center gap-1.5 border-b border-gray-800 pb-2 font-bold">
+                            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                            Proposed Geofenced Cloud Model (CMC Virtual Parking Grid)
+                        </h4>
+                        <div class="space-y-3 text-xs text-gray-400">
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">LKR 0 Pavement Infrastructure Costs</strong>
+                                    <span>Zero street hardware is deployed. The entire tracking system resides inside the cloud, secured via coordinates geometry mapping. Marine erosion completely bypassed.</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">Automated split ledger loops (70/30)</strong>
+                                    <span>Wardens are upgraded into digital auditors. When a Warden logs an overstay, the system initiates pre-authorized digital checkout. No cash ever reaches human hands.</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-white block font-bold">Dynamic Peak Hour Tariff adjustment</strong>
+                                    <span>CMC Control center can adjust rates (from LKR 70 to LKR 100) instantly across Galle Road segments during high congestion windows via virtual console.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CASH SYSTEM & USSD SIMULATION SECTION -->
+                <div class="bg-gray-900 p-5 rounded-2xl border border-gray-800 space-y-4">
+                    <div class="border-b border-gray-800 pb-2">
+                        <h4 class="text-sm font-bold text-cmc-gold uppercase flex items-center gap-2 font-bold">
+                            <i class="fa-solid fa-mobile-retro"></i>
+                            100% Inclusivity: Feature Phones (USSD) & Retail Cash Points
+                        </h4>
+                        <p class="text-xs text-gray-400 mt-0.5">Ensure every segment of the public remains fully serviced without smartphone requirements.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2.5 text-xs text-gray-300">
+                            <h5 class="font-bold text-white uppercase tracking-wider text-[11px] border-l-2 border-cmc-gold pl-2 font-bold font-sans">Channel A: Dial #480# (USSD Mobile Pay)</h5>
+                            <p class="leading-relaxed">Drivers can dial **#480#** on basic feature phones. The system queries their Dialog, Mobitel, or Hutch SIM, prompts them for the vehicle plate and zone ID, and automatically deducts the LKR 70/hr tariff cleanly from their eZ Cash or mCash balance.</p>
+                            
+                            <h5 class="font-bold text-white uppercase tracking-wider text-[11px] border-l-2 border-cmc-gold pl-2 mt-4 font-bold font-sans">Channel B: Cargills FoodCity Over-The-Counter Cash</h5>
+                            <p class="leading-relaxed">Drivers carrying strictly physical cash can park, walk into any neighborhood Cargills, Keells, or registered boutique kiosk along Galle road, pay the clerk in hand, and register their stay instantly. The merchant logs the plate electronically to clear the geofence.</p>
+                        </div>
+
+                        <!-- LIVE USSD TERMINAL INTERACTIVE MOCKUP -->
+                        <div class="bg-black p-4 rounded-xl border border-gray-800 flex flex-col justify-between max-w-[340px] mx-auto w-full h-[220px] font-mono">
+                            <div class="bg-[#1a1d20] p-3 rounded border border-gray-700 h-[130px] flex flex-col justify-between text-xs text-green-400" id="ussd-screen">
+                                <div>--- Dialog Axiata ---</div>
+                                <div class="mt-2 text-white">CMC Geofenced Parking:<br>1. Book Parking Spot<br>2. Check Balance<br>Enter Option:</div>
+                                <div class="text-right text-gray-500">[Select 1]</div>
+                            </div>
+                            <div class="flex gap-1.5 mt-2" id="ussd-control-panel">
+                                <input type="text" id="ussd-input" placeholder="Enter option..." class="flex-1 bg-[#1a1d20] border border-gray-700 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-cmc-gold font-mono">
+                                <button onclick="submitUssdOption()" class="bg-cmc-green text-white px-3 py-1 rounded text-xs font-bold hover:bg-cmc-greenLight">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- PHOTO CLAIM OVERLAY MODAL -->
+    <div id="claim-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden font-sans">
+        <div class="bg-[#191d24] rounded-2xl border-2 border-cmc-gold max-w-[500px] w-full p-6 shadow-2xl text-white">
+            <div class="flex justify-between items-start pb-3 border-b border-gray-800">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-cmc-gold flex items-center gap-2 font-bold">
+                    <i class="fa-solid fa-camera"></i> COORDINATES PHOTO VERIFICATION
+                </h3>
+                <button onclick="closeClaimModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="my-5 space-y-4">
+                <div class="relative bg-slate-950 h-[220px] rounded-xl overflow-hidden border border-gray-800 flex items-center justify-center">
+                    <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-black flex items-center justify-center">
+                        <div class="absolute inset-x-0 top-1/2 h-0.5 bg-green-500 shadow-[0_0_10px_#22c55e] animate-pulse"></div>
+                        <div class="flex flex-col items-center gap-2 z-10">
+                            <i class="fa-solid fa-car text-gray-700 text-5xl"></i>
+                            <div class="bg-cmc-gold text-cmc-charcoal px-3 py-1 rounded-md font-mono font-black text-xs tracking-wider border shadow flex flex-col items-center">
+                                <span class="text-[7px] uppercase tracking-widest leading-none text-gray-600">Western Province</span>
+                                <span id="camera-vehicle-plate">WP CBA-1234</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[9px] text-green-400 font-mono">ANPR FOCUS: LOCKED</div>
+                    <div id="camera-flash" class="absolute inset-0 bg-white opacity-0 transition-opacity duration-150 pointer-events-none"></div>
+                </div>
+                <div class="bg-gray-950 p-3 rounded-lg border border-gray-800 space-y-1.5 text-xs text-gray-300">
+                    <div class="flex justify-between"><span>Target Vehicle:</span><strong id="modal-vehicle-desc" class="text-white font-mono">Toyota Prius</strong></div>
+                    <div class="flex justify-between"><span>Physical Coordinates:</span><strong class="text-green-400 font-bold"><i class="fa-solid fa-location-crosshairs mr-1"></i> GEOFENCE BOUNDS MATCH</strong></div>
+                    <div class="flex justify-between"><span>Fine Rate (LKR 70/hr scale):</span><strong id="modal-penalty-recovery" class="text-white">LKR 150.00</strong></div>
+                </div>
+                <button onclick="takeVerificationPhoto()" id="btn-take-photo" class="w-full bg-cmc-green hover:bg-cmc-greenLight text-cmc-gold font-bold py-3 rounded-xl text-xs transition-all uppercase shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-camera animate-pulse"></i> CAPTURE COMPLIANCE PHOTO
+                </button>
+                <div id="settlement-breakdown" class="hidden space-y-3 pt-1">
+                    <div class="bg-emerald-950/40 p-3 border border-emerald-500/30 rounded-lg text-xs text-emerald-300 text-center animate-pulse">
+                        <i class="fa-solid fa-circle-check text-base mb-0.5 block"></i>
+                        <strong>Citation Logged & Database Synced!</strong>
+                        <p class="text-[10px] text-gray-400 mt-0.5">Audit Trace Logged Block #CMC-LGR-2026</p>
+                    </div>
+                    <button onclick="finalizeOverstayClaim()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition-all uppercase font-semibold">Finalize Geotagged Citation</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST POPUPS -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none max-w-[340px]"></div>
+
+    <!-- PRESENTATION BANGE FOOTER -->
+    <footer class="bg-[#0b0e10] text-gray-500 py-3.5 px-6 border-t border-gray-900 flex flex-col md:flex-row justify-between items-center text-xs mt-auto shrink-0 font-sans">
+        <div><span>© 2026 Colombo Municipal Council Smart City Proposal Framework.</span></div>
+        <div class="flex items-center space-x-4 mt-2 md:mt-0 text-gray-400 font-medium font-sans">
+            <span>Audit Layer: AES-256 Secure Cloud Ledger</span>
+            <span>•</span>
+            <span class="text-cmc-gold font-bold">LankaQR API Gateway Synced</span>
+        </div>
+    </footer>
+
+    <!-- GEOSPATIAL LOGIC ENGINE -->
+    <script>
+        const state = {
+            attendantWallet: 1850, // Baseline enforcer tracking
+            cmcRevenue: 48250,
+            bribesBlocked: 8400,
+            activeView: 'citizen',
+            activeDashboardDesk: 'map',
+            userCarLatLng: [6.9015, 79.8512],
+            selectedCitizenBay: null,
+            geofences: {
+                zoneA1: { name: "Zone A1 - Kollupitiya (Galle Rd Stretch)", rate: 70, color: "#136B6B", polygon: [[6.9070, 79.8495],[6.9070, 79.8515],[6.8995, 79.8530],[6.8995, 79.8505]] },
+                zoneA2: { name: "Zone A2 - Bambalapitiya (Duplication Rd)", rate: 70, color: "#F4B41A", polygon: [[6.8990, 79.8515],[6.8990, 79.8545],[6.8910, 79.8555],[6.8910, 79.8525]] }
+            },
+            bays: [
+                { id: 1, name: "Bay 14", latlng: [6.9052, 79.8506], location: "Galle Road (Sector B, Bay 14)", plate: "WP CAR-5432", vehicle: "Toyota Axio (White)", status: "Paid", minutesLeft: 4, zone: "Zone A1" },
+                { id: 2, name: "Bay 09", latlng: [6.9025, 79.8510], location: "Galle Road (Sector B, Bay 09)", plate: "WP CBA-1234", vehicle: "Toyota Prius (Silver)", status: "Overstayed", minutesLeft: -30, zone: "Zone A1" },
+                { id: 3, name: "Bay 04", latlng: [6.8950, 79.8532], location: "Duplication Road (Bay 04)", plate: "WP CAD-9876", vehicle: "Honda Vezel (Black)", status: "Paid", minutesLeft: 105, zone: "Zone A2" },
+                { id: 4, name: "Bay 11", latlng: [6.8925, 79.8540], location: "Duplication Road (Bay 11)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A2" },
+                { id: 5, name: "Bay 08", latlng: [6.8972, 79.8522], location: "Duplication Road (Bay 08)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A2" },
+                { id: 6, name: "Bay 15", latlng: [6.9038, 79.8502], location: "Galle Road (Sector B, Bay 15)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A1" }
+            ],
+            wardens: [
+                { id: "W-4092", name: "H. Perera", sector: "Kollupitiya - Beat B", status: "Active", gpsMatch: "98.4%", citations: 14, responseTime: "11 mins", rating: "★★★★★", revenue: "LKR 12,450" },
+                { id: "W-3105", name: "M. Farook", sector: "Fort - Sector A", status: "Active", gpsMatch: "99.1%", citations: 9, responseTime: "8 mins", rating: "★★★★★", revenue: "LKR 8,900" },
+                { id: "W-2281", name: "S. De Silva", sector: "Bambalapitiya - Beat C", status: "Active", gpsMatch: "95.7%", citations: 18, responseTime: "14 mins", rating: "★★★★☆", revenue: "LKR 16,100" },
+                { id: "W-1044", name: "A. Wickramasinghe", sector: "Slave Island - Beat A", status: "Offline", gpsMatch: "92.1%", citations: 5, responseTime: "19 mins", rating: "★★★☆☆", revenue: "LKR 4,350" }
+            ],
+            wardenCitations: [
+                { id: 'CIT-9811', plate: 'WP CAB-4433', bay: 'Bay 14', penalty: '150.00', time: '12:15', status: 'Approved' },
+                { id: 'CIT-9102', plate: 'WP KY-5192', bay: 'Bay 04', penalty: '150.00', time: '10:42', status: 'Approved' }
+            ],
+            complaints: [
+                { id: "TKT-1082", plate: "WP CAC-5544", warden: "H. Perera", type: "Billing Dispute", details: "Driver claims they departed 5 mins before expiration but was auto-fined.", status: "Pending", time: "12:45" },
+                { id: "TKT-1079", plate: "WP KU-9921", warden: "M. Farook", type: "GPS Drift Mismatch", details: "GPS drift registered driver in Zone A2 instead of their correct spot in Zone A1.", status: "Investigating", time: "11:20" },
+                { id: "TKT-1064", plate: "WP WP-8821", warden: "S. De Silva", type: "Bay Blocked", details: "Bay 04 physically obstructed by local street vendor stands.", status: "Resolved", time: "09:15" }
+            ],
+            transactions: [
+                { id: 'TXN-CMC-88321', vehicle: 'WP CAB-4433', type: 'LankaQR (FriMi)', zone: 'Kollupitiya', amount: 140, cmcShare: 140, wardenShare: 0, time: '15:24', status: 'Audit Clear' },
+                { id: 'TXN-CMC-88312', vehicle: 'WP CBA-1234', type: 'Overstay Auto-Debit', zone: 'Kollupitiya', amount: 150, cmcShare: 150, wardenShare: 0, time: '14:30', status: 'Warden Verified (Photo Proof)' }
+            ],
+            selectedEnforceBay: null, photoCaptured: false, citizenDurationSelected: 2, ussdStep: 0, ussdPlate: '', ussdZone: '', ussdHrs: ''
+        };
+
+        let mayorMap, citizenMap;
+        let mayorCarMarker, citizenCarMarker;
+        let mayorBayMarkers = [], citizenBayMarkers = [];
+        let mayorPolygons = {}, citizenPolygons = {};
+
+        const carIconHtml = `<div class="relative flex items-center justify-center"><div class="absolute w-10 h-10 bg-emerald-500 rounded-full animate-ping opacity-25"></div><div class="w-8 h-8 bg-emerald-700 rounded-full flex items-center justify-center border-2 border-cmc-gold shadow-lg text-white"><i class="fa-solid fa-car text-xs"></i></div></div>`;
+
+        function createBayMarkerHtml(status, bayName) {
+            let color = "bg-green-600"; let icon = "fa-square-check"; let pulse = "";
+            if (status === 'Overstayed') { color = "bg-red-600"; icon = "fa-triangle-exclamation"; pulse = "animate-pulse"; }
+            else if (status === 'Paid') { color = "bg-amber-500"; icon = "fa-clock"; }
+            else if (status === 'Empty') { color = "bg-emerald-600"; icon = "fa-square-p"; }
+            return `<div class="w-7 h-7 ${color} rounded-full flex flex-col items-center justify-center border border-white shadow-md text-white ${pulse}"><span class="text-[8px] font-black leading-none">${bayName}</span><i class="fa-solid ${icon} text-[7px] mt-0.5"></i></div>`;
+        }
+
+        function isLatLngInPolygon(latlng, polyCoordinates) {
+            const x = latlng[0], y = latlng[1]; let inside = false;
+            for (let i = 0, j = polyCoordinates.length - 1; i < polyCoordinates.length; j = i++) {
+                const xi = polyCoordinates[i][0], yi = polyCoordinates[i][1];
+                const xj = polyCoordinates[j][0], yj = polyCoordinates[j][1];
+                if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+            }
+            return inside;
+        }
+
+        function switchView(viewName) {
+            state.activeView = viewName;
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-attendant').classList.add('hidden');
+            document.getElementById('view-citizen').classList.add('hidden');
+            document.getElementById('view-features').classList.add('hidden');
+
+            // Reset tab highlights
+            document.getElementById('btn-view-citizen').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+            document.getElementById('btn-view-attendant').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+            document.getElementById('btn-view-dashboard').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+            document.getElementById('btn-view-features').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+
+            if (viewName === 'citizen') {
+                document.getElementById('view-citizen').classList.remove('hidden');
+                document.getElementById('btn-view-citizen').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                setTimeout(() => { citizenMap.invalidateSize(); }, 50);
+            } else if (viewName === 'attendant') {
+                document.getElementById('view-attendant').classList.remove('hidden');
+                document.getElementById('btn-view-attendant').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                switchWardenSubView('beat');
+            } else if (viewName === 'dashboard') {
+                document.getElementById('view-dashboard').classList.remove('hidden');
+                document.getElementById('btn-view-dashboard').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                setTimeout(() => { 
+                    mayorMap.invalidateSize(); 
+                }, 50);
+                switchDashboardSubDesk(state.activeDashboardDesk);
+            } else if (viewName === 'features') {
+                document.getElementById('view-features').classList.remove('hidden');
+                document.getElementById('btn-view-features').className = "px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+            }
+            addLogEntry(`[VIEW] Switched workspace tab view to: ${viewName.toUpperCase()}`);
+        }
+
+        // CONTROL CENTER DASHBOARD SUB-PERSPECTIVES SYSTEM (MAP, KPI SUMMARIES, COMPLAINTS DESK, TRANSACTIONS)
+        function switchDashboardSubDesk(deskName) {
+            state.activeDashboardDesk = deskName;
+            
+            // Hide all sub sections
+            document.getElementById('desk-section-map').classList.add('hidden');
+            document.getElementById('desk-section-wardens').classList.add('hidden');
+            document.getElementById('desk-section-complaints').classList.add('hidden');
+            document.getElementById('desk-section-ledger').classList.add('hidden');
+
+            // Reset sub buttons styles
+            document.getElementById('btn-sub-map').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+            document.getElementById('btn-sub-wardens').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+            document.getElementById('btn-sub-complaints').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700 relative";
+            document.getElementById('btn-sub-ledger').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-gray-800 text-gray-300 hover:bg-gray-700";
+
+            if (deskName === 'map') {
+                document.getElementById('desk-section-map').classList.remove('hidden');
+                document.getElementById('btn-sub-map').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                setTimeout(() => { mayorMap.invalidateSize(); }, 50);
+            } else if (deskName === 'wardens') {
+                document.getElementById('desk-section-wardens').classList.remove('hidden');
+                document.getElementById('btn-sub-wardens').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                renderWardenKPIs();
+            } else if (deskName === 'complaints') {
+                document.getElementById('desk-section-complaints').classList.remove('hidden');
+                document.getElementById('btn-sub-complaints').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cmc-green text-white border-b-2 border-cmc-gold relative";
+                renderComplaintsDesk();
+            } else if (deskName === 'ledger') {
+                document.getElementById('desk-section-ledger').classList.remove('hidden');
+                document.getElementById('btn-sub-ledger').className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cmc-green text-white border-b-2 border-cmc-gold";
+                renderDashboardLedger();
+            }
+            
+            addLogEntry(`[CONTROL-DESK] Shifted control viewport to desk: ${deskName.toUpperCase()}`);
+        }
+
+        function switchWardenSubView(subViewName) {
+            document.getElementById('warden-sub-beat').classList.add('hidden');
+            document.getElementById('warden-sub-citations').classList.add('hidden');
+            document.getElementById('warden-sub-kpis').classList.add('hidden');
+
+            document.getElementById('btn-warden-beat').className = "flex flex-col items-center gap-1 text-gray-400";
+            document.getElementById('btn-warden-citations').className = "flex flex-col items-center gap-1 text-gray-400";
+            document.getElementById('btn-warden-kpis').className = "flex flex-col items-center gap-1 text-gray-400";
+
+            if (subViewName === 'beat') {
+                document.getElementById('warden-sub-beat').classList.remove('hidden');
+                document.getElementById('btn-warden-beat').className = "flex flex-col items-center gap-1 text-cmc-green font-bold";
+            } else if (subViewName === 'citations') {
+                document.getElementById('warden-sub-citations').classList.remove('hidden');
+                document.getElementById('btn-warden-citations').className = "flex flex-col items-center gap-1 text-cmc-green font-bold";
+                renderWardenCitationsList();
+            } else if (subViewName === 'kpis') {
+                document.getElementById('warden-sub-kpis').classList.remove('hidden');
+                document.getElementById('btn-warden-kpis').className = "flex flex-col items-center gap-1 text-cmc-green font-bold";
+            }
+            addLogEntry(`[WARDEN-APP] Sub-page changed to: ${subViewName.toUpperCase()}`);
+        }
+
+        function renderWardenCitationsList() {
+            const container = document.getElementById('warden-citations-list-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (state.wardenCitations.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-gray-400 text-xs">No citations logged on this shift.</div>`;
+                return;
+            }
+
+            state.wardenCitations.slice().forEach(cit => {
+                container.innerHTML += `
+                    <div class="bg-gray-50 border border-gray-200 p-2.5 rounded-xl text-xs space-y-1.5 text-cmc-charcoal">
+                        <div class="flex justify-between items-center">
+                            <span class="font-mono font-bold text-[10px] text-gray-400">${cit.id}</span>
+                            <span class="bg-emerald-105 text-emerald-800 text-[8px] font-black px-2 py-0.5 rounded-full uppercase border border-emerald-300">Approved</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-extrabold text-cmc-green text-xs">${cit.plate}</span>
+                            <span class="font-extrabold text-gray-800">LKR ${cit.penalty}</span>
+                        </div>
+                        <div class="flex justify-between text-[8px] text-gray-400 font-bold border-t pt-1 border-gray-100 font-sans">
+                            <span>Bay: ${cit.bay}</span>
+                            <span>Logged: ${cit.time}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function initMayorMap() {
+            mayorMap = L.map('mayor-map', { center: [6.9015, 79.8512], zoom: 15, zoomControl: true, attributionControl: false });
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(mayorMap);
+
+            Object.keys(state.geofences).forEach(key => {
+                const zone = state.geofences[key];
+                mayorPolygons[key] = L.polygon(zone.polygon, { color: zone.color, fillColor: zone.color, fillOpacity: 0.2, weight: 2 }).addTo(mayorMap);
+            });
+
+            mayorCarMarker = L.marker(state.userCarLatLng, { icon: L.divIcon({ html: carIconHtml, className: 'custom-div-icon', iconSize: [40, 40], iconAnchor: [20, 20] }), draggable: true }).addTo(mayorMap);
+            mayorCarMarker.on('drag', function(e) {
+                const latlng = e.target.getLatLng(); state.userCarLatLng = [latlng.lat, latlng.lng];
+                if (citizenCarMarker) citizenCarMarker.setLatLng(latlng);
+                checkGeofenceContainment([latlng.lat, latlng.lng]);
+            });
+        }
+
+        function initCitizenMap() {
+            citizenMap = L.map('citizen-map', { center: [6.9015, 79.8512], zoom: 15, zoomControl: false, attributionControl: false });
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(citizenMap);
+
+            Object.keys(state.geofences).forEach(key => {
+                citizenPolygons[key] = L.polygon(state.geofences[key].polygon, { color: '#136B6B', fillColor: '#136B6B', fillOpacity: 0.15, weight: 1.5 }).addTo(citizenMap);
+            });
+
+            citizenCarMarker = L.marker(state.userCarLatLng, { icon: L.divIcon({ html: carIconHtml, className: 'custom-div-icon', iconSize: [40, 40], iconAnchor: [20, 20] }), draggable: true }).addTo(citizenMap);
+            citizenCarMarker.on('drag', function(e) {
+                const latlng = e.target.getLatLng(); state.userCarLatLng = [latlng.lat, latlng.lng];
+                if (mayorCarMarker) mayorCarMarker.setLatLng(latlng);
+                checkGeofenceContainment([latlng.lat, latlng.lng]);
+            });
+        }
+
+        function renderBayMarkersOnMaps() {
+            mayorBayMarkers.forEach(m => mayorMap.removeLayer(m)); citizenBayMarkers.forEach(m => citizenMap.removeLayer(m));
+            mayorBayMarkers = []; citizenBayMarkers = [];
+
+            state.bays.forEach(bay => {
+                const markerIconMayor = L.divIcon({ html: createBayMarkerHtml(bay.status, bay.name), className: 'custom-bay-icon', iconSize: [28, 28], iconAnchor: [14, 14] });
+                const markerIconCitizen = L.divIcon({ html: createBayMarkerHtml(bay.status, bay.name), className: 'custom-bay-icon', iconSize: [28, 28], iconAnchor: [14, 14] });
+                
+                const mm = L.marker(bay.latlng, { icon: markerIconMayor }).addTo(mayorMap);
+                mm.bindPopup(`<div class="text-xs text-cmc-charcoal font-semibold"><strong class="text-cmc-green font-bold block text-sm">${bay.name}</strong>Location: ${bay.location}<br>Status: <span class="font-bold">${bay.status}</span></div>`);
+                mayorBayMarkers.push(mm);
+
+                const cm = L.marker(bay.latlng, { icon: markerIconCitizen }).addTo(citizenMap);
+                
+                cm.on('click', function() {
+                    selectBayFromMap(bay.id);
+                });
+                
+                cm.bindTooltip(`<div class="text-xs font-bold text-cmc-charcoal font-bold">Spot ${bay.name}<br><span class="text-[9px] opacity-75">${bay.status === 'Empty' ? 'Tap to Select' : 'Occupied'}</span></div>`, { sticky: true });
+                citizenBayMarkers.push(cm);
+            });
+        }
+
+        function selectBayFromMap(bayId) {
+            const bay = state.bays.find(b => b.id === bayId);
+            if (!bay) return;
+            
+            if (bay.status !== 'Empty') {
+                showToast('system', `⚠️ Spot ${bay.name} is currently occupied. Please select an empty (Green) spot.`);
+                return;
+            }
+            
+            state.selectedCitizenBay = bay;
+            document.getElementById('selected-bay-input-display').innerHTML = `
+                <div class="flex justify-between items-center w-full">
+                    <span class="text-emerald-700 font-extrabold flex items-center gap-1 font-bold">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i> Spot ${bay.name} Selected
+                    </span> 
+                    <span class="text-[10px] text-gray-500 font-bold">${bay.location.split(' (')[0]}</span>
+                </div>
+            `;
+            
+            // Enable checkout button
+            const bookBtn = document.getElementById('btn-book-now');
+            bookBtn.disabled = false;
+            bookBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            bookBtn.classList.add('hover:bg-cmc-greenLight', 'active:scale-95');
+
+            let currentRate = state.geofences[bay.zone === 'Zone A1' ? 'zoneA1' : 'zoneA2'].rate;
+            updateCitizenPrice(currentRate);
+
+            showToast('success', `📍 Spot ${bay.name} Selected! Choose your duration & complete checkout.`);
+            addLogEntry(`[USER] Selected vacant spot on map: ${bay.name} (${bay.location.split(' (')[0]})`);
+        }
+
+        function checkGeofenceContainment(coords) {
+            let activeZone = null; let activeZoneKey = null;
+            Object.keys(state.geofences).forEach(key => {
+                if (isLatLngInPolygon(coords, state.geofences[key].polygon)) { activeZone = state.geofences[key]; activeZoneKey = key; }
+            });
+
+            const badge = document.getElementById('live-geofence-alert-badge');
+            const citizenZoneInput = document.getElementById('citizen-zone-input');
+            const citizenZoneOverlay = document.getElementById('citizen-zone-overlay-badge');
+
+            if (activeZone) {
+                badge.className = "mt-1 text-xs font-bold text-cmc-gold flex items-center gap-1.5 font-bold";
+                badge.innerHTML = `<span class="w-2 h-2 bg-green-500 rounded-full animate-pulse border border-white"></span> GEOFENCE ACTIVE: ${activeZone.name}`;
+                citizenZoneInput.innerHTML = `<span>${activeZone.name}</span><span class="text-[10px] bg-cmc-gold text-cmc-greenDark px-2 py-0.5 rounded font-black">LKR ${activeZone.rate}.00 / hour</span>`;
+                citizenZoneOverlay.innerHTML = activeZone.name.split(' [')[0];
+                updateCitizenPrice(activeZone.rate);
+            } else {
+                badge.className = "mt-1 text-xs font-bold text-gray-500 flex items-center gap-1.5";
+                badge.innerHTML = `<i class="fa-solid fa-ban"></i> Outside CMC Bounds`;
+                citizenZoneInput.innerHTML = `<span class="text-gray-400 font-normal">No Active Boundary Mapped</span><span class="text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded font-black">LKR 0 / hour</span>`;
+                citizenZoneOverlay.innerHTML = "Outside Pilot Bounds";
+                updateCitizenPrice(0);
+            }
+        }
+
+        function updateCitizenPrice(rate) {
+            const val = parseInt(document.getElementById('citizen-duration-slider').value);
+            document.getElementById('citizen-charge-total').innerText = `LKR ${(val * rate).toFixed(2)}`;
+        }
+
+        function updateCitizenDuration(val) {
+            document.getElementById('citizen-duration-label').innerText = `${val} ${val == 1 ? 'Hour' : 'Hours'}`;
+            let currentRate = 0;
+            
+            if (state.selectedCitizenBay) {
+                currentRate = state.geofences[state.selectedCitizenBay.zone === 'Zone A1' ? 'zoneA1' : 'zoneA2'].rate;
+            } else {
+                Object.keys(state.geofences).forEach(key => {
+                    if (isLatLngInPolygon(state.userCarLatLng, state.geofences[key].polygon)) currentRate = state.geofences[key].rate;
+                });
+            }
+            document.getElementById('citizen-charge-total').innerText = `LKR ${(val * currentRate).toFixed(2)}`;
+        }
+
+        function simulateCitizenBooking() {
+            if (!state.selectedCitizenBay) {
+                showToast('system', '⚠️ Error: Please tap on a vacant (Green) parking spot on the map first.');
+                return;
+            }
+
+            const plateInput = document.getElementById('citizen-plate-input').value.trim();
+            if (!plateInput) {
+                showToast('system', '⚠️ Error: Please enter a valid vehicle license number.');
+                return;
+            }
+
+            const bay = state.selectedCitizenBay;
+            const hours = parseInt(document.getElementById('citizen-duration-slider').value);
+            const zoneRate = state.geofences[bay.zone === 'Zone A1' ? 'zoneA1' : 'zoneA2'].rate;
+            const charge = hours * zoneRate;
+
+            bay.status = 'Paid';
+            bay.plate = plateInput.toUpperCase();
+            bay.vehicle = 'Driver App Booking';
+            bay.minutesLeft = hours * 60;
+
+            state.cmcRevenue += charge;
+
+            const newId = `TXN-CMC-${Math.floor(10000 + Math.random() * 90000)}`;
+            state.transactions.push({
+                id: newId,
+                vehicle: plateInput.toUpperCase(),
+                type: 'LankaQR Pre-Book',
+                zone: bay.zone === 'Zone A1' ? 'Kollupitiya' : 'Bambalapitiya',
+                amount: charge,
+                cmcShare: charge,
+                wardenShare: 0,
+                time: new Date().toTimeString().split(' ')[0].substring(0, 5),
+                status: 'Pre-Paid Clear'
+            });
+
+            // Reset current selections
+            state.selectedCitizenBay = null;
+            document.getElementById('selected-bay-input-display').innerHTML = `
+                <span class="text-gray-400 font-normal text-[11px]">Select a green space on the map</span>
+            `;
+
+            // Lock checkout button again
+            const bookBtn = document.getElementById('btn-book-now');
+            bookBtn.disabled = true;
+            bookBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            bookBtn.classList.remove('hover:bg-cmc-greenLight', 'active:scale-95');
+
+            renderBayMarkersOnMaps(); renderDashboardBaysAside(); renderDashboardLedger(); renderAttendantApp(); updateAppIndicators();
+            showToast('success', `🎉 Spot successfully reserved! Space allocated: ${bay.name}.`);
+            addLogEntry(`[LANKAQR-API] Booking approved for ${plateInput}. Secured LKR ${charge.toFixed(2)} directly to treasury.`);
+        }
+
+        function openClaimModal(bayId) {
+            const bay = state.bays.find(b => b.id === bayId); if (!bay) return;
+            state.selectedEnforceBay = bay; document.getElementById('camera-vehicle-plate').innerText = bay.plate;
+            document.getElementById('claim-modal').classList.remove('hidden');
+            document.getElementById('settlement-breakdown').classList.add('hidden');
+            document.getElementById('btn-take-photo').classList.remove('hidden');
+        }
+
+        function takeVerificationPhoto() {
+            const flash = document.getElementById('camera-flash');
+            flash.className = "absolute inset-0 bg-white opacity-100 transition-opacity";
+            setTimeout(() => { flash.className = "absolute inset-0 bg-white opacity-0 pointer-events-none"; }, 150);
+            setTimeout(() => {
+                document.getElementById('btn-take-photo').classList.add('hidden');
+                document.getElementById('settlement-breakdown').classList.remove('hidden');
+                state.photoCaptured = true;
+            }, 500);
+        }
+
+        function finalizeOverstayClaim() {
+            if (!state.selectedEnforceBay || !state.photoCaptured) return;
+            
+            // Adjust enforcer statistics locally
+            const activeWarden = state.wardens.find(w => w.id === "W-4092");
+            if (activeWarden) {
+                activeWarden.citations += 1;
+                activeWarden.revenue = "LKR 12,600";
+            }
+            
+            // Log citation in Warden's personal list
+            const currentSecTime = new Date().toTimeString().split(' ')[0].substring(0, 5);
+            const citationId = `CIT-${Math.floor(1000 + Math.random() * 9000)}`;
+            state.wardenCitations.push({
+                id: citationId,
+                plate: state.selectedEnforceBay.plate,
+                bay: state.selectedEnforceBay.name,
+                penalty: '150.00',
+                time: currentSecTime,
+                status: 'Approved'
+            });
+
+            state.cmcRevenue += 150; 
+            state.bribesBlocked += 200;
+            state.selectedEnforceBay.status = 'Empty'; 
+            state.selectedEnforceBay.plate = '';
+            state.selectedEnforceBay.vehicle = '';
+            state.selectedEnforceBay.minutesLeft = 0;
+
+            const newId = `TXN-CMC-${Math.floor(10000 + Math.random() * 90000)}`;
+            state.transactions.push({
+                id: newId,
+                vehicle: 'WP CBA-1234',
+                type: 'Citation Audit-Deduction',
+                zone: 'Kollupitiya',
+                amount: 150,
+                cmcShare: 150,
+                wardenShare: 0,
+                time: currentSecTime,
+                status: 'Geotag Approved (Auto-Debited)'
+            });
+
+            document.getElementById('claim-modal').classList.add('hidden');
+            renderBayMarkersOnMaps(); renderDashboardBaysAside(); renderDashboardLedger(); renderAttendantApp(); updateAppIndicators(); renderWardenKPIs();
+            
+            // Re-render citations if warden currently has the citation view open
+            renderWardenCitationsList();
+
+            showToast('success', '💵 Geotag citation logged! LKR 150 routed to CMC treasury. Performance database updated.');
+            addLogEntry(`[AUDIT-LOG] Overstay citation executed securely. Reference ID: ${newId}.`);
+        }
+
+        // DYNAMIC RENDERING FOR THE NEW COMPLAINTS AND ISSUES TAB
+        function renderComplaintsDesk() {
+            const tableBody = document.getElementById('complaints-table-rows');
+            if (!tableBody) return;
+            tableBody.innerHTML = '';
+
+            // Update badge count
+            const activeComplaintsCount = state.complaints.filter(c => c.status !== 'Resolved').length;
+            document.getElementById('complaints-badge-count').innerText = activeComplaintsCount;
+            document.getElementById('stat-active-complaints').innerText = `${activeComplaintsCount} Active`;
+
+            state.complaints.slice().reverse().forEach(tkt => {
+                let badgeStyle = "bg-amber-950 text-amber-400 border-amber-800/40";
+                if (tkt.status === "Resolved") badgeStyle = "bg-emerald-950 text-emerald-400 border-emerald-800/40";
+                if (tkt.status === "Investigating") badgeStyle = "bg-blue-950 text-blue-300 border-blue-800/40";
+
+                let actionButtonsHtml = tkt.status !== "Resolved" ? `
+                    <button onclick="updateComplaintStatus('${tkt.id}', 'Resolved')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-1 px-2.5 rounded text-[10px] transition-all">Resolve</button>
+                    <button onclick="updateComplaintStatus('${tkt.id}', 'Investigating')" class="bg-slate-700 hover:bg-slate-800 text-gray-200 font-bold py-1 px-2.5 rounded text-[10px] transition-all ml-1">Investigate</button>
+                ` : `<span class="text-gray-500 font-bold italic">Closed Audit</span>`;
+
+                tableBody.innerHTML += `
+                    <tr class="border-b border-gray-800 hover:bg-gray-855 transition-all">
+                        <td class="py-2.5 font-mono text-cmc-gold font-bold">${tkt.id}</td>
+                        <td class="py-2.5 text-white font-bold font-mono">${tkt.plate}</td>
+                        <td class="py-2.5 text-gray-300">${tkt.warden}</td>
+                        <td class="py-2.5"><span class="bg-gray-800 px-2 py-0.5 rounded text-white text-[10px] font-bold">${tkt.type}</span></td>
+                        <td class="py-2.5 text-gray-400 max-w-[220px] truncate" title="${tkt.details}">${tkt.details}</td>
+                        <td class="py-2.5 text-gray-400 font-mono">${tkt.time}</td>
+                        <td class="py-2.5">
+                            <span class="px-2.5 py-1 rounded-full text-[9px] font-black uppercase border ${badgeStyle}">${tkt.status}</span>
+                        </td>
+                        <td class="py-2.5 text-right font-sans">
+                            <div class="flex items-center justify-end">${actionButtonsHtml}</div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateComplaintStatus(ticketId, newStatus) {
+            const ticket = state.complaints.find(c => c.id === ticketId);
+            if (ticket) {
+                ticket.status = newStatus;
+                renderComplaintsDesk();
+                updateAppIndicators();
+                showToast('success', `Ticket ${ticketId} status changed to ${newStatus.toUpperCase()}`);
+                addLogEntry(`[COMPLAINT-DESK] Ticket ${ticketId} status updated: ${newStatus.toUpperCase()}.`);
+            }
+        }
+
+        function addNewComplaintSimulated() {
+            const mockPlates = ["WP CAB-2104", "WP KY-8821", "WP CAD-5511"];
+            const mockWardens = ["H. Perera", "M. Farook", "S. De Silva"];
+            const mockTypes = ["GPS Drift Mismatch", "Billing Dispute", "Bay Blocked"];
+            const mockDetails = [
+                "User reported LKR 140 charged twice upon LankaQR checkout on Galle Road.",
+                "Driver claims GPS coordinates placed them on Duplication Road instead of Galle Rd.",
+                "Motorcycle obstructing the demarcated pilot spot, preventing entry."
+            ];
+
+            const randIndex = Math.floor(Math.random() * 3);
+            const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+            const currentSecTime = new Date().toTimeString().split(' ')[0].substring(0, 5);
+
+            state.complaints.push({
+                id: ticketId,
+                plate: mockPlates[Math.floor(Math.random() * 3)],
+                warden: mockWardens[Math.floor(Math.random() * 3)],
+                type: mockTypes[randIndex],
+                details: mockDetails[randIndex],
+                status: "Pending",
+                time: currentSecTime
+            });
+
+            renderComplaintsDesk();
+            updateAppIndicators();
+            showToast('scenario', `🚨 Public Complaint simulation: ${ticketId} created successfully.`);
+            addLogEntry(`[COMPLAINT-ALERT] Fresh issue log raised: ${ticketId}. Public portal flagged.`);
+        }
+
+        // USSD Feature phone Simulation Engine
+        function submitUssdOption() {
+            const inputVal = document.getElementById('ussd-input').value.trim();
+            const screen = document.getElementById('ussd-screen');
+            document.getElementById('ussd-input').value = '';
+
+            if (state.ussdStep === 0) {
+                if (inputVal === '1') {
+                    state.ussdStep = 1;
+                    screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-white'>Enter Vehicle Number:<br>(e.g. WP CBA 1234)<br><br>Input:</div>";
+                } else {
+                    showToast('system', '⚠️ Invalid USSD selection. Press 1 to start booking.');
+                }
+            } else if (state.ussdStep === 1) {
+                state.ussdPlate = inputVal.toUpperCase();
+                state.ussdStep = 2;
+                screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-white'>Enter Zone Number:<br>1. Galle Road (Zone A1)<br>2. Duplication (Zone A2)<br><br>Input:</div>";
+            } else if (state.ussdStep === 2) {
+                state.ussdZone = inputVal === '1' ? 'Zone A1' : 'Zone A2';
+                state.ussdStep = 3;
+                screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-white'>Select Hours:<br>(Min: 1, Max: 5)<br><br>Input:</div>";
+            } else if (state.ussdStep === 3) {
+                const hrs = parseInt(inputVal);
+                if (hrs >= 1 && hrs <= 5) {
+                    state.ussdHrs = hrs;
+                    const fee = hrs * 70;
+                    state.ussdStep = 4;
+                    screen.innerHTML = `<div>--- Dialog Axiata ---</div><div class='mt-1 text-white'>Confirm payment of LKR ${fee}.00 from eZ Cash for vehicle ${state.ussdPlate}?<br>1. Confirm Pay<br>2. Cancel</div>`;
+                } else {
+                    showToast('system', '⚠️ Invalid hours entered.');
+                }
+            } else if (state.ussdStep === 4) {
+                if (inputVal === '1') {
+                    state.cmcRevenue += (state.ussdHrs * 70);
+                    const emptyBay = state.bays.find(b => b.status === 'Empty');
+                    if (emptyBay) {
+                        emptyBay.status = 'Paid';
+                        emptyBay.plate = state.ussdPlate;
+                        emptyBay.vehicle = "Feature Phone Booking";
+                    }
+                    
+                    screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-emerald-400 font-bold'>✓ Booking Confirmed!<br>Deducted from eZ Cash.<br>Enjoy your stay.</div>";
+                    showToast('success', '🎉 Space reserved via feature-phone USSD code dial!');
+                    addLogEntry(`[USSD-ALERT] Vehicle booked successfully via USSD dialog shortcode.`);
+                    
+                    renderBayMarkersOnMaps(); renderDashboardBaysAside(); renderDashboardLedger(); renderAttendantApp(); updateAppIndicators();
+                    
+                    setTimeout(() => {
+                        state.ussdStep = 0;
+                        screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-white'>CMC Geofenced Parking:<br>1. Book Parking Spot<br>2. Check Balance<br>Enter Option:</div>";
+                    }, 4000);
+                } else {
+                    state.ussdStep = 0;
+                    screen.innerHTML = "<div>--- Dialog Axiata ---</div><div class='mt-2 text-white'>CMC Geofenced Parking:<br>1. Book Parking Spot<br>2. Check Balance<br>Enter Option:</div>";
+                }
+            }
+        }
+
+        function dragGPSToKollupitiya() { const c = [6.9038, 79.8509]; if (mayorCarMarker && citizenCarMarker) { mayorCarMarker.setLatLng(c); citizenCarMarker.setLatLng(c); state.userCarLatLng = c; mayorMap.setView(c, 16); citizenMap.setView(c, 16); checkGeofenceContainment(c); } }
+        function dragGPSToBamba() { const c = [6.8945, 79.8535]; if (mayorCarMarker && citizenCarMarker) { mayorCarMarker.setLatLng(c); citizenCarMarker.setLatLng(c); state.userCarLatLng = c; mayorMap.setView(c, 16); citizenMap.setView(c, 16); checkGeofenceContainment(c); } }
+        function triggerOverstayDemo() { const b = state.bays.find(x => x.id === 2); if (b) { b.status = 'Overstayed'; b.minutesLeft = -30; } renderBayMarkersOnMaps(); renderDashboardBaysAside(); renderAttendantApp(); showToast('system', '⚠️ Simulation: Overstay triggered on Bay 09. Warden notified.'); }
+        function closeClaimModal() { document.getElementById('claim-modal').classList.add('hidden'); }
+        
+        function renderDashboardBaysAside() { 
+            const c = document.getElementById('dashboard-bays-list-aside'); 
+            c.innerHTML = ''; 
+            state.bays.forEach(b => { 
+                c.innerHTML += `<div class="bg-gray-950 p-2.5 rounded border border-gray-800 flex justify-between items-center text-xs"><div><span class="font-bold text-white block">${b.name}</span><span class="text-[10px] text-gray-400 block">${b.location.split(' (')[0]}</span></div><span class="px-2 py-0.5 rounded text-[9px] font-black ${b.status==='Overstayed'?'bg-red-950 text-red-400 border border-red-900 animate-pulse':'bg-green-950 text-green-400'}">${b.status}</span></div>`; 
+            });
+        }
+        
+        function renderDashboardLedger() { 
+            const b = document.getElementById('dashboard-ledger-rows'); 
+            b.innerHTML = ''; 
+            state.transactions.slice().reverse().forEach(t => { 
+                b.innerHTML += `<tr class="border-b border-gray-800"><td class="py-2.5 font-mono text-gray-400">${t.id}</td><td class="py-2.5 font-mono text-white">${t.vehicle}</td><td class="py-2.5"><span class="bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded text-[10px]">${t.type}</span></td><td class="py-2.5">${t.zone}</td><td class="py-2.5 font-bold text-white">LKR ${t.amount}</td><td class="py-2.5 text-green-400 font-bold font-mono">LKR ${t.cmcShare}</td><td class="py-2.5 text-green-400 font-bold"><i class="fa-solid fa-circle-check"></i> Audited</td></tr>`; 
+            });
+        }
+
+        // Dynamic Warden Performance & KPI summaries inside Dashboard tab
+        function renderWardenKPIs() {
+            const b = document.getElementById('warden-kpis-rows');
+            const cardGrid = document.getElementById('mayor-wardens-kpi-cards-grid');
+            if (!b || !cardGrid) return;
+            
+            b.innerHTML = '';
+            cardGrid.innerHTML = '';
+            
+            state.wardens.forEach(w => {
+                let statusColor = "text-green-400";
+                let statusBadge = "bg-green-950/80 text-green-400 border border-green-800/40";
+                if (w.status === "Offline") {
+                    statusColor = "text-gray-500";
+                    statusBadge = "bg-gray-800 text-gray-500";
+                }
+                
+                // 1. Table ledger roster
+                b.innerHTML += `
+                    <tr class="border-b border-gray-800 hover:bg-gray-850 transition-all font-sans">
+                        <td class="py-2.5 font-mono text-cmc-gold font-bold">${w.id}</td>
+                        <td class="py-2.5 text-white font-bold">${w.name}</td>
+                        <td class="py-2.5 text-gray-300">${w.sector}</td>
+                        <td class="py-2.5 text-xs"><span class="${statusColor} font-bold flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full ${w.status==='Offline'?'bg-gray-600':'bg-emerald-500 animate-pulse'}"></span>${w.status}</span></td>
+                        <td class="py-2.5 text-gray-300 font-semibold font-mono">${w.gpsMatch}</td>
+                        <td class="py-2.5 text-white font-bold">${w.citations} logged</td>
+                        <td class="py-2.5 text-gray-400">${w.responseTime}</td>
+                        <td class="py-2.5 text-cmc-gold font-bold text-sm">${w.rating}</td>
+                    </tr>
+                `;
+
+                // 2. High-impact card summaries
+                let accuracyVal = parseFloat(w.gpsMatch);
+                cardGrid.innerHTML += `
+                    <div class="bg-gray-900 border border-gray-800 p-4 rounded-xl flex flex-col justify-between space-y-3 shadow-lg relative overflow-hidden font-sans hover:border-cmc-green transition-all">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[9px] text-gray-500 font-black uppercase tracking-wider">${w.id}</span>
+                                <h4 class="text-white font-bold text-sm mt-0.5">${w.name}</h4>
+                            </div>
+                            <span class="text-[8px] font-black px-2 py-0.5 rounded-full ${statusBadge}">${w.status}</span>
+                        </div>
+                        
+                        <div class="space-y-1.5 border-t border-b border-gray-800 py-2 text-[11px] text-gray-400">
+                            <div class="flex justify-between">
+                                <span>Patrol Beat:</span>
+                                <strong class="text-white font-semibold">${w.sector.split(' - ')[0]}</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Citations Logged:</span>
+                                <strong class="text-white font-bold">${w.citations}</strong>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Response Speed:</span>
+                                <strong class="text-white font-bold">${w.responseTime}</strong>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-[10px] text-gray-400">
+                                <span>GPS Coordinates Sync</span>
+                                <strong class="text-emerald-400 font-mono">${w.gpsMatch}</strong>
+                            </div>
+                            <div class="w-full bg-gray-800 h-1 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: ${accuracyVal}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center text-[11px] pt-1">
+                            <span class="text-[10px] text-cmc-gold font-bold">${w.rating} Rating</span>
+                            <span class="text-[9px] text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded font-mono font-bold">${w.revenue} processed</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function renderAttendantApp() { 
+            const activeWarden = state.wardens.find(w => w.id === "W-4092");
+            if (activeWarden) {
+                document.getElementById('attendant-screen-citations-count').innerText = `${activeWarden.citations} Reports`;
+            }
+
+            const a = document.getElementById('attendant-alerts-section'); 
+            a.innerHTML = ''; 
+            const o = state.bays.filter(x => x.status === 'Overstayed'); 
+            if(o.length > 0) { 
+                o.forEach(b => { 
+                    a.innerHTML += `<div class="bg-cmc-green text-white p-3 rounded-lg border border-cmc-gold flex flex-col gap-2 shadow-lg mb-2"><div class="flex justify-between items-center"><span class="text-[10px] bg-cmc-gold text-cmc-greenDark font-black px-1.5 py-0.5 rounded">OVERSTAY</span><span class="text-[10px] font-mono">${b.plate}</span></div><div class="text-[11px] font-medium">${b.name} expired by 30 mins. Geotag validation ready.</div><button onclick="openClaimModal(${b.id})" class="bg-cmc-gold hover:bg-cmc-goldLight text-cmc-greenDark font-black py-1.5 rounded text-[11px] uppercase transition-all flex items-center justify-center gap-1.5"><i class="fa-solid fa-camera"></i> Initiate Overstay Claim</button></div>`; 
+                }); 
+            } else { 
+                a.innerHTML = `<div class="bg-emerald-950/40 text-emerald-300 p-2.5 rounded-lg border border-emerald-800/40 text-xs text-center font-bold">✓ Zone Status Clear</div>`; 
+            } 
+            const l = document.getElementById('attendant-bays-list'); 
+            l.innerHTML = ''; 
+            state.bays.filter(x => x.zone==='Zone A1').forEach(b => { 
+                l.innerHTML += `<div class="flex justify-between items-center py-1.5 border-b text-xs"><div><span class="font-bold text-cmc-green block">${b.plate || '--- VACANT ---'}</span><span class="text-[9px] text-gray-400 block">${b.name} • ${b.vehicle || 'No Car'}</span></div><span class="px-1.5 py-0.5 rounded text-[9px] ${b.status==='Overstayed'?'bg-red-600 text-white animate-pulse':'bg-green-600 text-white'}">${b.status}</span></div>`; 
+            });
+        }
+        
+        function updateAppIndicators() { 
+            document.getElementById('stat-cmc-revenue').innerText = `LKR ${state.cmcRevenue.toFixed(2)}`; 
+            
+            const totalCitations = state.wardens.reduce((sum, w) => sum + w.citations, 0);
+            document.getElementById('stat-citations-logged').innerText = `${totalCitations} Citations`;
+            
+            document.getElementById('stat-bribes-blocked').innerText = `LKR ${state.bribesBlocked.toFixed(2)}`; 
+            document.getElementById('active-bays-counter').innerText = `${state.bays.filter(b => b.status !== 'Empty').length} Active Bays`; 
+
+            const activeComplaintsCount = state.complaints.filter(c => c.status !== 'Resolved').length;
+            document.getElementById('complaints-badge-count').innerText = activeComplaintsCount;
+            document.getElementById('stat-active-complaints').innerText = `${activeComplaintsCount} Active`;
+        }
+        
+        function showToast(type, text) { 
+            const c = document.getElementById('toast-container'); 
+            if (!c) return;
+            const t = document.createElement('div'); 
+            t.className = `toast bg-gray-900 border border-gray-800 p-4 rounded-xl shadow-2xl flex items-start gap-3 pointer-events-auto`; 
+            t.innerHTML = `<div class="text-xs text-white font-semibold">${text}</div>`; 
+            c.appendChild(t); 
+            setTimeout(() => { t.remove(); }, 4000); 
+        }
+        
+        function resetFullDemo() { 
+            state.attendantWallet = 1850;
+            state.cmcRevenue = 48250;
+            state.bribesBlocked = 8400;
+            state.userCarLatLng = [6.9015, 79.8512];
+            state.bays = [
+                { id: 1, name: "Bay 14", latlng: [6.9052, 79.8506], location: "Galle Road (Sector B, Bay 14)", plate: "WP CAR-5432", vehicle: "Toyota Axio (White)", status: "Paid", minutesLeft: 4, zone: "Zone A1" },
+                { id: 2, name: "Bay 09", latlng: [6.9025, 79.8510], location: "Galle Road (Sector B, Bay 09)", plate: "WP CBA-1234", vehicle: "Toyota Prius (Silver)", status: "Overstayed", minutesLeft: -30, zone: "Zone A1" },
+                { id: 3, name: "Bay 04", latlng: [6.8950, 79.8532], location: "Duplication Road (Bay 04)", plate: "WP CAD-9876", vehicle: "Honda Vezel (Black)", status: "Paid", minutesLeft: 105, zone: "Zone A2" },
+                { id: 4, name: "Bay 11", latlng: [6.8925, 79.8540], location: "Duplication Road (Bay 11)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A2" },
+                { id: 5, name: "Bay 08", latlng: [6.8972, 79.8522], location: "Duplication Road (Bay 08)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A2" },
+                { id: 6, name: "Bay 15", latlng: [6.9038, 79.8502], location: "Galle Road (Sector B, Bay 15)", plate: "", vehicle: "", status: "Empty", minutesLeft: 0, zone: "Zone A1" }
+            ];
+            state.wardens = [
+                { id: "W-4092", name: "H. Perera", sector: "Kollupitiya - Beat B", status: "Active", gpsMatch: "98.4%", citations: 14, responseTime: "11 mins", rating: "★★★★★", revenue: "LKR 12,450" },
+                { id: "W-3105", name: "M. Farook", sector: "Fort - Sector A", status: "Active", gpsMatch: "99.1%", citations: 9, responseTime: "8 mins", rating: "★★★★★", revenue: "LKR 8,900" },
+                { id: "W-2281", name: "S. De Silva", sector: "Bambalapitiya - Beat C", status: "Active", gpsMatch: "95.7%", citations: 18, responseTime: "14 mins", rating: "★★★★☆", revenue: "LKR 16,100" },
+                { id: "W-1044", name: "A. Wickramasinghe", sector: "Slave Island - Beat A", status: "Offline", gpsMatch: "92.1%", citations: 5, responseTime: "19 mins", rating: "★★★☆☆", revenue: "LKR 4,350" }
+            ];
+            state.complaints = [
+                { id: "TKT-1082", plate: "WP CAC-5544", warden: "H. Perera", type: "Billing Dispute", details: "Driver claims they departed 5 mins before expiration but was auto-fined.", status: "Pending", time: "12:45" },
+                { id: "TKT-1079", plate: "WP KU-9921", warden: "M. Farook", type: "GPS Drift Mismatch", details: "GPS drift registered driver in Zone A2 instead of their correct spot in Zone A1.", status: "Investigating", time: "11:20" },
+                { id: "TKT-1064", plate: "WP WP-8821", warden: "S. De Silva", type: "Bay Blocked", details: "Bay 04 physically obstructed by local street vendor stands.", status: "Resolved", time: "09:15" }
+            ];
+
+            if (mayorCarMarker && citizenCarMarker) {
+                mayorCarMarker.setLatLng(state.userCarLatLng);
+                citizenCarMarker.setLatLng(state.userCarLatLng);
+                mayorMap.setView(state.userCarLatLng, 15);
+                citizenMap.setView(state.userCarLatLng, 15);
+            }
+            
+            checkGeofenceContainment(state.userCarLatLng);
+            renderBayMarkersOnMaps();
+            renderDashboardBaysAside();
+            renderDashboardLedger();
+            renderAttendantApp();
+            updateAppIndicators();
+            renderWardenKPIs();
+            renderComplaintsDesk();
+            addLogEntry('[SYSTEM] Reset complete.');
+        }
+        
+        window.addEventListener('DOMContentLoaded', () => { 
+            initMayorMap(); 
+            initCitizenMap(); 
+            renderBayMarkersOnMaps(); 
+            checkGeofenceContainment(state.userCarLatLng); 
+            renderDashboardBaysAside();
+            renderDashboardLedger();
+            renderAttendantApp();
+            updateAppIndicators();
+            renderWardenKPIs();
+            renderComplaintsDesk();
+        });
+    </script>
+</body>
+</html>
